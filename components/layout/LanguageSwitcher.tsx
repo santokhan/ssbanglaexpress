@@ -12,10 +12,14 @@ type GoogleTranslate = {
 
 declare global {
   interface Window {
-    google?: { translate?: GoogleTranslate };
     googleTranslateElementInit?: () => void;
   }
 }
+
+// `window.google` is already typed globally for Google Identity (sign-in), so
+// read the Translate namespace through a local view instead of redeclaring it.
+const getGoogleTranslate = () =>
+  (window as unknown as { google?: { translate?: GoogleTranslate } }).google?.translate;
 
 const LanguageSwitcher = () => {
   const [language, setLanguage] = useState("en");
@@ -36,7 +40,7 @@ const LanguageSwitcher = () => {
     setLanguage(savedLanguage);
 
     const initialize = () => {
-      const TranslateElement = window.google?.translate?.TranslateElement;
+      const TranslateElement = getGoogleTranslate()?.TranslateElement;
       if (TranslateElement && !document.querySelector("#google_translate_element select")) {
         new TranslateElement(
           { pageLanguage: "en", includedLanguages: "en,bn", autoDisplay: false },
@@ -46,7 +50,7 @@ const LanguageSwitcher = () => {
     };
 
     window.googleTranslateElementInit = initialize;
-    if (window.google?.translate) {
+    if (getGoogleTranslate()) {
       initialize();
     } else if (!document.querySelector("script[data-google-translate]")) {
       const script = document.createElement("script");
